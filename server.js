@@ -6,6 +6,7 @@ const fs = require('fs');
 require('dotenv').config();
 
 const connectDB = require('./config/db');
+const partnerRoutes = require('./routes/partnerRoutes');
 
 // ---------- Route Imports ----------
 // 1. Admin Authentication & Management
@@ -26,7 +27,7 @@ const adminReports   = require('./routes/adminReports');
 const publicBlogs    = require('./routes/blogs');
 const publicComments = require('./routes/comments');
 const newsletter     = require('./routes/newsletter');
-const blogRoutes = require('./routes/blogRoutes');
+const blogRoutes     = require('./routes/blogRoutes');
 
 // 3. Security Middlewares
 const {
@@ -128,11 +129,12 @@ app.use('/api/admin', adminRoutes);
 // 4. Newsletter Admin (Subscribers Permission Protected)
 app.use('/api/newsletter/admin', authenticateAdmin, authorizeSection('subscribers'));
 
-// 5. Public Routes
+// 5. Public Routes (No Admin Token Required)
+app.use('/api/partner', partnerRoutes);   // ✅ Moved to Public Section
+app.use('/api/blogs', blogRoutes);        // ✅ Comments routes (/api/blogs/:id/comments)
 app.use('/api/blogs', publicBlogs);
 app.use('/api/comments', publicComments);
 app.use('/api/newsletter', newsletter);
-app.use('/api/blogs', blogRoutes);
 
 // 6. Dynamic Inquiries & Partner Businesses Routes
 try {
@@ -184,6 +186,7 @@ const startServer = async () => {
       console.log(`🚀 Chintu Cool Server Running on Port: ${PORT}`);
       console.log(`📁 Uploads Static Dir: http://localhost:${PORT}/uploads`);
       console.log(`📝 Admin API Base:     http://localhost:${PORT}/api/admin`);
+      console.log(`🤝 Partner API Base:   http://localhost:${PORT}/api/partner`);
       console.log(`═══════════════════════════════════════════════════════\n`);
     });
   } catch (error) {
