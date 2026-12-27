@@ -9,6 +9,7 @@ const Business = require('../models/Business');
 const Inquiry = require('../models/Inquiry');
 const Blog = require('../models/Blog');
 const Comment = require('../models/Comment');
+const PartnerAccount = require('../models/PartnerAccount');
 const {
   authorizeAdminRoute,
   getRolePermissions
@@ -293,4 +294,34 @@ router.delete('/comments/:id', async (req, res) => {
   }
 });
 
+// ============================================================================
+// 9. ADMIN: PARTNER ACCOUNTS (VIEW ID/PASSWORD & DELETE)
+// ============================================================================
+router.get('/partner-accounts', async (req, res) => {
+  try {
+    const accounts = await PartnerAccount.find().sort({ createdAt: -1 });
+    return res.status(200).json({
+      success: true,
+      count: accounts.length,
+      data: accounts
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/partner-accounts/:id', async (req, res) => {
+  try {
+    const deleted = await PartnerAccount.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Partner account nahi mila' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: `Partner ID "${deleted.userId}" delete ho gaya!`
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
 module.exports = router;
