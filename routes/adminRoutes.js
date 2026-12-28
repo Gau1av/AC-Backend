@@ -10,6 +10,7 @@ const Inquiry = require('../models/Inquiry');
 const Blog = require('../models/Blog');
 const Comment = require('../models/Comment');
 const PartnerAccount = require('../models/PartnerAccount');
+const PartnerProduct = require('../models/PartnerProduct');
 const {
   authorizeAdminRoute,
   getRolePermissions
@@ -198,10 +199,34 @@ router.post('/businesses/bulk-upload', upload.single('file'), async (req, res) =
 
 router.put('/businesses/:id', async (req, res) => {
   try {
-    const { status } = req.body;
+    const updateFields = {};
+    const allowedFields = [
+      'businessName',
+      'ownerName',
+      'phone',
+      'email',
+      'state',
+      'city',
+      'address',
+      'serviceCategory',
+      'description',
+      'serviceAreas',
+      'experienceYears',
+      'serviceHours',
+      'priceRange',
+      'isPaid',
+      'status'
+    ];
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updateFields[field] = req.body[field];
+      }
+    });
+
     const updatedBusiness = await Business.findByIdAndUpdate(
       req.params.id,
-      { $set: { status } },
+      { $set: updateFields },
       { new: true, runValidators: false }
     );
 
@@ -295,7 +320,7 @@ router.delete('/comments/:id', async (req, res) => {
 });
 
 // ============================================================================
-// 9. ADMIN: PARTNER ACCOUNTS (VIEW ID/PASSWORD & DELETE)
+// 9. ADMIN: PARTNER ACCOUNTS (VIEW ID/PASSWORD, EDIT & DELETE)
 // ============================================================================
 router.get('/partner-accounts', async (req, res) => {
   try {
@@ -304,6 +329,39 @@ router.get('/partner-accounts', async (req, res) => {
       success: true,
       count: accounts.length,
       data: accounts
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/partner-accounts/:id', async (req, res) => {
+  try {
+    const { userId, password, fullName, phone, city, serviceCategory, status } = req.body;
+    const updated = await PartnerAccount.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          userId: (userId || '').trim().toLowerCase(),
+          password: (password || '').trim(),
+          fullName: (fullName || '').trim(),
+          phone: (phone || '').trim(),
+          city: (city || '').trim(),
+          serviceCategory: (serviceCategory || 'AC Services').trim(),
+          status: status || 'Active'
+        }
+      },
+      { new: true, runValidators: false }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Partner account not found.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Partner account updated successfully!',
+      data: updated
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -324,4 +382,72 @@ router.delete('/partner-accounts/:id', async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 });
+
+// ============================================================================
+// 10. ADMIN: PARTNER PRODUCTS (VIEW ALL, EDIT & DELETE)
+// ============================================================================
+router.get('/partner-products', async (req, res) => {
+  try {
+    const products = await PartnerProduct.find()
+      .populate('partner', 'userId fullName phone city')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: products.length,
+      data: products
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/partner-products/:id', async (req, res) => {
+  try {
+    const { name, category, price, description, imageUrl } = req.body;
+    const updateData = {
+      name: (name || '').trim(),
+      category: (category || 'AC Spare Parts').trim(),
+      price: Number(price),
+      description: (description || '').trim()
+    };
+    if (imageUrl !== undefined) {
+      updateData.imageUrl = imageUrl;
+    }
+
+    const updated = await PartnerProduct.findByIdAndUpdate(
+      req.params.id,
+      { $set: updateData },
+      { new: true, runValidators: false }
+    ).populate('partner', 'userId fullName phone city');
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Partner product not found.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Partner product updated successfully!',
+      data: updated
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/partner-products/:id', async (req, res) => {
+  try {
+    const deleted = await PartnerProduct.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Partner product not found.' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: `Product "${deleted.name}" deleted successfully!`
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 module.exports = router;
