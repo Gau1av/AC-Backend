@@ -33,6 +33,10 @@ const partnerProductSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: ''
+    },
+    imageUrl: {
+      type: String,
+      default: ''
     }
   },
   { timestamps: true }

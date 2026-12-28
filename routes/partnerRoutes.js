@@ -41,7 +41,7 @@ router.post('/signup', async (req, res) => {
     if (!userId || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Unique User ID aur Password dono zaroori hain.'
+        message: 'Unique User ID and Password are required.'
       });
     }
 
@@ -50,7 +50,7 @@ router.post('/signup', async (req, res) => {
     if (existing) {
       return res.status(409).json({
         success: false,
-        message: 'Yeh User ID pehle se li ja chuki hai. Kripya koi dusra unique ID chunein.'
+        message: 'This User ID is already taken. Please choose another unique ID.'
       });
     }
 
@@ -67,7 +67,7 @@ router.post('/signup', async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Account successfully ban gaya! Ab Sign In karein.',
+      message: 'Account created successfully! Please sign in now.',
       data: { userId: newPartner.userId, fullName: newPartner.fullName }
     });
   } catch (err) {
@@ -85,7 +85,7 @@ router.post('/login', async (req, res) => {
     if (!userId || !password) {
       return res.status(400).json({
         success: false,
-        message: 'User ID aur Password enter karein.'
+        message: 'Please enter both User ID and Password.'
       });
     }
 
@@ -96,14 +96,14 @@ router.post('/login', async (req, res) => {
     if (!partner || partner.password !== password.trim()) {
       return res.status(401).json({
         success: false,
-        message: 'Galat User ID ya Password.'
+        message: 'Invalid User ID or Password.'
       });
     }
 
     if (partner.status === 'Suspended') {
       return res.status(403).json({
         success: false,
-        message: 'Aapka account Admin dwara suspend kar diya gaya hai.'
+        message: 'Your account has been suspended by the Admin.'
       });
     }
 
@@ -153,12 +153,12 @@ router.put('/settings', verifyPartnerToken, async (req, res) => {
     );
 
     if (!updatedPartner) {
-      return res.status(404).json({ success: false, message: 'Partner account nahi mila.' });
+      return res.status(404).json({ success: false, message: 'Partner account not found.' });
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Settings successfully save ho gayi!',
+      message: 'Settings saved successfully!',
       partner: {
         id: updatedPartner._id,
         userId: updatedPartner.userId,
@@ -175,7 +175,28 @@ router.put('/settings', verifyPartnerToken, async (req, res) => {
 });
 
 // ==========================================
-// 4. PARTNER PRODUCTS CRUD
+// 4. PUBLIC: GET ALL PARTNER PRODUCTS FOR HOME PAGE
+// GET /api/partner/products/public
+// ==========================================
+router.get('/products/public', async (req, res) => {
+  try {
+    const products = await PartnerProduct.find()
+      .populate('partner', 'fullName city phone')
+      .sort({ createdAt: -1 })
+      .limit(12);
+
+    return res.status(200).json({
+      success: true,
+      count: products.length,
+      data: products
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ==========================================
+// 5. PARTNER PRODUCTS CRUD
 // ==========================================
 
 // GET /api/partner/products - Get logged-in partner's products
@@ -188,15 +209,15 @@ router.get('/products', verifyPartnerToken, async (req, res) => {
   }
 });
 
-// POST /api/partner/products - Add new product
+// POST /api/partner/products - Add new product (with imageUrl support)
 router.post('/products', verifyPartnerToken, async (req, res) => {
   try {
-    const { name, category, price, description } = req.body;
+    const { name, category, price, description, imageUrl } = req.body;
 
     if (!name || price === undefined || price === '') {
       return res.status(400).json({
         success: false,
-        message: 'Product name aur price zaroori hain.'
+        message: 'Product name and price are required.'
       });
     }
 
@@ -206,14 +227,15 @@ router.post('/products', verifyPartnerToken, async (req, res) => {
       name: name.trim(),
       category: category || 'AC Spare Parts',
       price: Number(price),
-      description: (description || '').trim()
+      description: (description || '').trim(),
+      imageUrl: imageUrl || ''
     });
 
     await newProduct.save();
 
     return res.status(201).json({
       success: true,
-      message: 'Product successfully add ho gaya!',
+      message: 'Product added successfully!',
       data: newProduct
     });
   } catch (err) {
@@ -230,12 +252,12 @@ router.delete('/products/:id', verifyPartnerToken, async (req, res) => {
     });
 
     if (!deleted) {
-      return res.status(404).json({ success: false, message: 'Product nahi mila.' });
+      return res.status(404).json({ success: false, message: 'Product not found.' });
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Product delete ho gaya!'
+      message: 'Product deleted successfully!'
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
