@@ -105,6 +105,8 @@ const authorizeAdminRoute = (req, res, next) => {
       { prefix: '/stats', section: 'inquiries' },
       { prefix: '/analytics', section: 'inquiries' },
       { prefix: '/businesses', section: 'businesses' },
+      { prefix: '/partner-accounts', section: 'businesses' },
+      { prefix: '/partner-products', section: 'businesses' },
       { prefix: '/blogs', section: 'blogs' },
       { prefix: '/upload', section: 'blogs' },
       { prefix: '/comments', section: 'comments' },
