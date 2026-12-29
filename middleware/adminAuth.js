@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 
 // 1. Role-based permissions matrix
 const ROLE_PERMISSIONS = Object.freeze({
-  owner: Object.freeze(['inquiries', 'businesses', 'blogs', 'comments', 'subscribers', 'reports']),
+  owner: Object.freeze(['inquiries', 'businesses', 'partners', 'blogs', 'comments', 'subscribers', 'reports']),
   manager: Object.freeze(['inquiries', 'businesses', 'reports']),
   content: Object.freeze(['blogs', 'comments'])
 });
@@ -111,8 +111,8 @@ const authorizeAdminRoute = (req, res, next) => {
       { prefix: '/stats', section: 'inquiries' },
       { prefix: '/analytics', section: 'inquiries' },
       { prefix: '/businesses', section: 'businesses' },
-      { prefix: '/partner-accounts', section: 'businesses' },
-      { prefix: '/partner-products', section: 'businesses' },
+      { prefix: '/partner-accounts', section: 'partners' },
+      { prefix: '/partner-products', section: 'partners' },
       { prefix: '/blogs', section: 'blogs' },
       { prefix: '/upload', section: 'blogs' },
       { prefix: '/comments', section: 'comments' },
