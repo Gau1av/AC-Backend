@@ -34,7 +34,6 @@ const authenticateAdmin = (req, res, next) => {
   try {
     const payload = jwt.verify(token, secret);
 
-    // Verify role exists in permitted roles matrix
     const normalizedRole = payload.role ? String(payload.role).toLowerCase() : null;
     const permissions = getRolePermissions(normalizedRole);
 
@@ -81,7 +80,6 @@ const authorizeSection = (section) => (req, res, next) => {
 
 // 4. Global Router Guard
 const authorizeAdminRoute = (req, res, next) => {
-  // Normalize full path
   const currentPath = (req.baseUrl ? `${req.baseUrl}${req.path}` : req.path).toLowerCase();
 
   // A. Whitelist public auth route
@@ -99,7 +97,15 @@ const authorizeAdminRoute = (req, res, next) => {
       return next();
     }
 
-    // D. Section permission mappings
+    // D. Restrict DELETE actions strictly to Super Admin (owner)
+    if (req.method === 'DELETE' && req.admin.role !== 'owner') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: Only Super Admin (owner) can delete records.'
+      });
+    }
+
+    // E. Section permission mappings
     const routeSections = [
       { prefix: '/inquiries', section: 'inquiries' },
       { prefix: '/stats', section: 'inquiries' },
@@ -114,9 +120,7 @@ const authorizeAdminRoute = (req, res, next) => {
       { prefix: '/reports', section: 'reports' }
     ];
 
-    const matched = routeSections.find(({ prefix }) => {
-      return currentPath.includes(prefix);
-    });
+    const matched = routeSections.find(({ prefix }) => currentPath.includes(prefix));
 
     if (!matched) {
       return res.status(403).json({
